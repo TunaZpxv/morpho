@@ -1,0 +1,38 @@
+name: Build macOS Universal App & DMG
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+jobs:
+  build-macos:
+    runs-on: macos-14
+    steps:
+      - name: Checkout Source
+        uses: actions/checkout@v4
+
+      - name: Build Universal macOS App (Apple Silicon + Intel)
+        env:
+          UNIVERSAL_BUILD: "1"
+          SKIP_INSTALL: "1"
+        run: |
+          chmod +x Kurulum.command
+          ./Kurulum.command
+
+      - name: Package Drag-and-Drop DMG & ZIP
+        run: |
+          mkdir -p dmg_staging
+          cp -R build/Morpho.app dmg_staging/
+          ln -s /Applications dmg_staging/Applications
+          hdiutil create -volname "Morpho" -srcfolder dmg_staging -ov -format UDZO build/Morpho-macOS-Universal.dmg
+          ditto -c -k --sequesterRsrc --keepParent build/Morpho.app build/Morpho-macOS-Universal.app.zip
+
+      - name: Upload DMG & App Bundle Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Morpho-macOS-Universal
+          path: |
+            build/Morpho-macOS-Universal.dmg
+            build/Morpho-macOS-Universal.app.zip

@@ -1,0 +1,8 @@
+.DS_Store
+.build/
+build/
+.swiftpm/
+dmg_staging/
+*.dmg
+*.zip
+*.xcodeproj/
