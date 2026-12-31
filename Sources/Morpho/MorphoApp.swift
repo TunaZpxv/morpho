@@ -25,6 +25,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         AppDelegate.shared = self
         NSApp.setActivationPolicy(.accessory)
 
+        if let idx = CommandLine.arguments.firstIndex(of: "--render-screenshots"),
+           CommandLine.arguments.count > idx + 1 {
+            let outputDir = URL(fileURLWithPath: CommandLine.arguments[idx + 1])
+            renderShowcaseScreenshots(to: outputDir)
+            NSApp.terminate(nil)
+            return
+        }
+
         setupPopover()
         setupStatusItem()
         setupOutsideClickMonitor()
@@ -53,16 +61,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let button = statusItem.button else { return }
 
         let config = NSImage.SymbolConfiguration(pointSize: 15, weight: .semibold)
+        let lang = ConversionEngine.shared.language
         if let img = NSImage(
             systemSymbolName: "arrow.triangle.2.circlepath.circle.fill",
-            accessibilityDescription: "Morpho Dosya Dönüştürücü"
+            accessibilityDescription: lang.t("Morpho Dosya Dönüştürücü", "Morpho File Converter")
         )?.withSymbolConfiguration(config) {
             img.isTemplate = true
             button.image = img
         } else {
             button.title = "⇄"
         }
-        button.toolTip = "Morpho — Dosyaları buraya sürükleyin veya tıklayın"
+        button.toolTip = lang.t(
+            "Morpho — Dosyaları buraya sürükleyin veya tıklayın",
+            "Morpho — Drop files here or click"
+        )
 
         let dropView = StatusItemDropView(frame: button.bounds)
         dropView.autoresizingMask = [.width, .height]
@@ -119,9 +131,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let previousBehavior = popover.behavior
         popover.behavior = .applicationDefined
 
+        let lang = ConversionEngine.shared.language
         let panel = NSOpenPanel()
-        panel.title = "Dönüştürülecek Dosyaları Seçin"
-        panel.prompt = "Ekle"
+        panel.title = lang.t("Dönüştürülecek Dosyaları Seçin", "Select Files to Convert")
+        panel.prompt = lang.t("Ekle", "Add")
         panel.allowsMultipleSelection = true
         panel.canChooseFiles = true
         panel.canChooseDirectories = true
@@ -143,9 +156,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let previousBehavior = popover.behavior
         popover.behavior = .applicationDefined
 
+        let lang = ConversionEngine.shared.language
         let panel = NSOpenPanel()
-        panel.title = "Çıktı Klasörünü Seçin"
-        panel.prompt = "Klasörü Seç"
+        panel.title = lang.t("Çıktı Klasörünü Seçin", "Select Output Folder")
+        panel.prompt = lang.t("Klasörü Seç", "Select Folder")
         panel.allowsMultipleSelection = false
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
@@ -167,13 +181,97 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func showContextMenu(with event: NSEvent) {
         guard let button = statusItem.button else { return }
+        let lang = ConversionEngine.shared.language
         let menu = NSMenu()
-        menu.addItem(withTitle: "Morpho'yu Aç", action: #selector(handleOpenAction), keyEquivalent: "")
-        menu.addItem(withTitle: "Panodan Yapıştır", action: #selector(handlePasteAction), keyEquivalent: "v")
+        menu.addItem(withTitle: lang.t("Morpho'yu Aç", "Open Morpho"), action: #selector(handleOpenAction), keyEquivalent: "")
+        menu.addItem(withTitle: lang.t("Panodan Yapıştır", "Paste from Clipboard"), action: #selector(handlePasteAction), keyEquivalent: "v")
         menu.addItem(.separator())
-        menu.addItem(withTitle: "Morpho'dan Çık", action: #selector(handleQuitAction), keyEquivalent: "q")
+        menu.addItem(withTitle: lang.t("Morpho'dan Çık", "Quit Morpho"), action: #selector(handleQuitAction), keyEquivalent: "q")
         for item in menu.items { item.target = self }
         NSMenu.popUpContextMenu(menu, with: event, for: button)
+    }
+
+    private func renderShowcaseScreenshots(to outputDir: URL) {
+        try? FileManager.default.createDirectory(at: outputDir, withIntermediateDirectories: true)
+
+        let homeEngine = ConversionEngine.makeScreenshotEngine(language: .en, withSampleJobs: false)
+        let queueEngine = ConversionEngine.makeScreenshotEngine(language: .en, withSampleJobs: true)
+        let settingsEngine = ConversionEngine.makeScreenshotEngine(language: .en, withSampleJobs: false)
+
+        let shots: [(name: String, view: PopoverRootView)] = [
+            ("screenshot-home.png", PopoverRootView(engine: homeEngine, initialShowSettings: false, useSolidBackdrop: true)),
+            ("screenshot-queue.png", PopoverRootView(engine: queueEngine, initialShowSettings: false, useSolidBackdrop: true)),
+            ("screenshot-settings.png", PopoverRootView(engine: settingsEngine, initialShowSettings: true, useSolidBackdrop: true))
+        ]
+
+        let size = NSSize(width: 436, height: 516)
+        let scale = 2
+
+        for shot in shots {
+            let framed = ZStack {
+                LinearGradient(
+                    colors: [
+                        Color(red: 0.93, green: 0.95, blue: 0.98),
+                        Color(red: 0.89, green: 0.91, blue: 0.97)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+
+                shot.view
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .strokeBorder(Color.black.opacity(0.08), lineWidth: 1)
+                    )
+                    .shadow(color: .black.opacity(0.14), radius: 22, y: 10)
+                    .padding(28)
+            }
+            .frame(width: size.width, height: size.height)
+            .environment(\.colorScheme, .light)
+
+            let hostingView = NSHostingView(rootView: framed)
+            hostingView.frame = NSRect(origin: .zero, size: size)
+            hostingView.appearance = NSAppearance(named: .aqua)
+
+            let window = NSWindow(
+                contentRect: NSRect(x: -2000, y: -2000, width: size.width, height: size.height),
+                styleMask: [.borderless],
+                backing: .buffered,
+                defer: false
+            )
+            window.appearance = NSAppearance(named: .aqua)
+            window.isOpaque = false
+            window.backgroundColor = .clear
+            window.contentView = hostingView
+            window.orderBack(nil)
+
+            hostingView.layoutSubtreeIfNeeded()
+            RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.25))
+            hostingView.layoutSubtreeIfNeeded()
+
+            if let rep = NSBitmapImageRep(
+                bitmapDataPlanes: nil,
+                pixelsWide: Int(size.width) * scale,
+                pixelsHigh: Int(size.height) * scale,
+                bitsPerSample: 8,
+                samplesPerPixel: 4,
+                hasAlpha: true,
+                isPlanar: false,
+                colorSpaceName: .deviceRGB,
+                bytesPerRow: 0,
+                bitsPerPixel: 0
+            ) {
+                rep.size = size
+                hostingView.cacheDisplay(in: hostingView.bounds, to: rep)
+                if let pngData = rep.representation(using: .png, properties: [:]) {
+                    let target = outputDir.appendingPathComponent(shot.name)
+                    try? pngData.write(to: target)
+                }
+            }
+
+            window.orderOut(nil)
+        }
     }
 
     @objc private func handleOpenAction() {

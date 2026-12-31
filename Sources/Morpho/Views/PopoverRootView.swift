@@ -4,13 +4,31 @@ import AppKit
 struct PopoverRootView: View {
     @ObservedObject var engine: ConversionEngine
 
-    @State private var showSettings = false
+    @State private var showSettings: Bool
     @State private var showQuickOptions = false
+    private let useSolidBackdrop: Bool
+
+    init(
+        engine: ConversionEngine,
+        initialShowSettings: Bool = false,
+        useSolidBackdrop: Bool = false
+    ) {
+        self.engine = engine
+        self._showSettings = State(initialValue: initialShowSettings)
+        self.useSolidBackdrop = useSolidBackdrop
+    }
+
+    private var lang: AppLanguage { engine.language }
 
     var body: some View {
         ZStack(alignment: .top) {
-            VisualEffectBackdrop()
-                .ignoresSafeArea()
+            if useSolidBackdrop {
+                Color(nsColor: .windowBackgroundColor)
+                    .ignoresSafeArea()
+            } else {
+                VisualEffectBackdrop()
+                    .ignoresSafeArea()
+            }
 
             if showSettings {
                 SettingsView(engine: engine) {
@@ -49,6 +67,7 @@ struct PopoverRootView: View {
 
             DropZoneView(
                 isCompact: !engine.jobs.isEmpty,
+                language: lang,
                 onPickFiles: { AppDelegate.shared?.presentFilePicker() },
                 onPaste: { engine.pasteFromClipboard() },
                 onDropURLs: { urls in engine.addURLs(urls) }
@@ -90,7 +109,7 @@ struct PopoverRootView: View {
             headerIconButton(
                 symbol: "slider.horizontal.3",
                 isActive: showQuickOptions,
-                tooltip: "Kalite ve Boyut Ayarları"
+                tooltip: lang.t("Kalite ve Boyut Ayarları", "Quality & Size Options")
             ) {
                 withAnimation(.spring(response: 0.25, dampingFraction: 0.82)) {
                     showQuickOptions.toggle()
@@ -101,7 +120,9 @@ struct PopoverRootView: View {
             headerIconButton(
                 symbol: engine.isPopoverPinned ? "pin.fill" : "pin",
                 isActive: engine.isPopoverPinned,
-                tooltip: engine.isPopoverPinned ? "Sabitlemeyi Kaldır" : "Pencereyi Sabitle"
+                tooltip: engine.isPopoverPinned
+                    ? lang.t("Sabitlemeyi Kaldır", "Unpin Window")
+                    : lang.t("Pencereyi Sabitle", "Pin Window")
             ) {
                 engine.isPopoverPinned.toggle()
             }
@@ -110,7 +131,7 @@ struct PopoverRootView: View {
             headerIconButton(
                 symbol: "gearshape",
                 isActive: false,
-                tooltip: "Ayarlar"
+                tooltip: lang.t("Ayarlar", "Settings")
             ) {
                 withAnimation(.spring(response: 0.28, dampingFraction: 0.85)) {
                     showSettings = true
@@ -144,7 +165,7 @@ struct PopoverRootView: View {
     private var quickTuningDrawer: some View {
         VStack(spacing: 8) {
             HStack(spacing: 8) {
-                Text("Kalite: %\(Int((engine.options.quality * 100).rounded()))")
+                Text(lang.t("Kalite: %\(Int((engine.options.quality * 100).rounded()))", "Quality: \(Int((engine.options.quality * 100).rounded()))%"))
                     .font(.system(size: 11, weight: .medium).monospacedDigit())
                     .frame(width: 78, alignment: .leading)
 
@@ -153,11 +174,11 @@ struct PopoverRootView: View {
             }
 
             HStack(spacing: 8) {
-                Text("Boyut:")
+                Text(lang.t("Boyut:", "Size:"))
                     .font(.system(size: 11, weight: .medium))
-                Picker("Boyut", selection: $engine.options.resizePreset) {
+                Picker(lang.t("Boyut", "Size"), selection: $engine.options.resizePreset) {
                     ForEach(ResizePreset.allCases) { preset in
-                        Text(preset.rawValue).tag(preset)
+                        Text(preset.localizedTitle(lang)).tag(preset)
                     }
                 }
                 .labelsHidden()
@@ -165,11 +186,11 @@ struct PopoverRootView: View {
 
                 Spacer()
 
-                Text("Şeffaf Arka Plan:")
+                Text(lang.t("Arka Plan:", "Background:"))
                     .font(.system(size: 11, weight: .medium))
-                Picker("Arka Plan", selection: $engine.options.backgroundFill) {
+                Picker(lang.t("Arka Plan", "Background"), selection: $engine.options.backgroundFill) {
                     ForEach(BackgroundFill.allCases) { bg in
-                        Text(bg.rawValue).tag(bg)
+                        Text(bg.localizedTitle(lang)).tag(bg)
                     }
                 }
                 .labelsHidden()
@@ -189,20 +210,20 @@ struct PopoverRootView: View {
     private var batchControlStrip: some View {
         VStack(spacing: 6) {
             HStack {
-                Text("\(engine.jobs.count) dosya")
+                Text(lang.t("\(engine.jobs.count) dosya", "\(engine.jobs.count) \(engine.jobs.count == 1 ? "file" : "files")"))
                     .font(.system(size: 11.5, weight: .semibold))
                     .foregroundColor(.secondary)
 
                 if engine.jobs.count >= 2 && !engine.commonAvailableTargets.isEmpty {
                     Menu {
                         ForEach(engine.commonAvailableTargets) { fmt in
-                            Button("Tümünü \(fmt.rawValue) Yap") {
+                            Button(lang.t("Tümünü \(fmt.rawValue) Yap", "Convert All to \(fmt.rawValue)")) {
                                 engine.applyTargetFormatToAll(fmt)
                             }
                         }
                     } label: {
                         HStack(spacing: 3) {
-                            Text("Tümünü Çevir")
+                            Text(lang.t("Tümünü Çevir", "Convert All"))
                                 .font(.system(size: 10.5, weight: .semibold))
                             Image(systemName: "chevron.down")
                                 .font(.system(size: 8.5, weight: .bold))
@@ -219,14 +240,14 @@ struct PopoverRootView: View {
                 Spacer()
 
                 if engine.jobs.contains(where: { $0.status.isCompleted }) {
-                    Button("Bitenleri Sil") {
+                    Button(lang.t("Bitenleri Sil", "Clear Done")) {
                         engine.clearCompleted()
                     }
                     .buttonStyle(.borderless)
                     .font(.system(size: 11))
                 }
 
-                Button("Temizle") {
+                Button(lang.t("Temizle", "Clear")) {
                     engine.clearAll()
                 }
                 .buttonStyle(.borderless)
@@ -237,9 +258,12 @@ struct PopoverRootView: View {
 
             if engine.canMergeImagesIntoSinglePDF {
                 HStack {
-                    Toggle("Görselleri tek bir PDF dosyasında birleştir", isOn: $engine.options.mergeImagesToSinglePDF)
-                        .font(.system(size: 11, weight: .medium))
-                        .toggleStyle(.checkbox)
+                    Toggle(
+                        lang.t("Görselleri tek bir PDF dosyasında birleştir", "Merge images into a single PDF"),
+                        isOn: $engine.options.mergeImagesToSinglePDF
+                    )
+                    .font(.system(size: 11, weight: .medium))
+                    .toggleStyle(.checkbox)
                     Spacer()
                 }
             }
@@ -253,6 +277,7 @@ struct PopoverRootView: View {
                     JobRowView(
                         job: job,
                         ffmpegAvailable: engine.ffmpegAvailable,
+                        language: lang,
                         onConvertSingle: {
                             Task { await engine.convertSingle(job: job) }
                         },
@@ -275,7 +300,7 @@ struct PopoverRootView: View {
                 Image(systemName: "folder")
                     .font(.system(size: 10.5))
                     .foregroundColor(.secondary)
-                Text(engine.destinationMode.rawValue)
+                Text(engine.destinationMode.localizedTitle(lang))
                     .font(.system(size: 10.5))
                     .foregroundColor(.secondary)
                     .lineLimit(1)
@@ -292,14 +317,14 @@ struct PopoverRootView: View {
                     if engine.isBatchRunning {
                         ProgressView()
                             .controlSize(.small)
-                        Text("Dönüştürülüyor...")
+                        Text(lang.t("Dönüştürülüyor...", "Converting..."))
                     } else if pendingCount > 0 {
-                        Text("Dönüştür (\(pendingCount))")
+                        Text(lang.t("Dönüştür (\(pendingCount))", "Convert (\(pendingCount))"))
                     } else if !engine.jobs.isEmpty {
                         Image(systemName: "checkmark")
-                        Text("Tamamlandı")
+                        Text(lang.t("Tamamlandı", "Done"))
                     } else {
-                        Text("Dönüştür")
+                        Text(lang.t("Dönüştür", "Convert"))
                     }
                 }
                 .font(.system(size: 12, weight: .semibold))

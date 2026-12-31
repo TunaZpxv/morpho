@@ -14,6 +14,7 @@ final class ConversionEngine: ObservableObject {
     @Published var isBatchRunning = false
     @Published var toastMessage: String?
     @Published var ffmpegAvailable: Bool = ExternalTools.isFFmpegInstalled
+    @Published var language: AppLanguage = .systemDefault
     @Published var isPopoverPinned: Bool = false {
         didSet {
             onPinChanged?(isPopoverPinned)
@@ -24,6 +25,42 @@ final class ConversionEngine: ObservableObject {
 
     private init() {
         loadPersistedPreferences()
+    }
+
+    private init(forPreview: Bool) {
+        self.language = .en
+    }
+
+    static func makeScreenshotEngine(language: AppLanguage, withSampleJobs: Bool) -> ConversionEngine {
+        let engine = ConversionEngine(forPreview: true)
+        engine.language = language
+        engine.destinationMode = .sameFolder
+        if withSampleJobs {
+            engine.jobs = [
+                ConversionJob(
+                    sampleFileName: "hero-banner.png",
+                    sourceFormat: .png,
+                    targetFormat: .webp,
+                    sourceBytes: 2_450_000,
+                    status: .completed(outputURL: URL(fileURLWithPath: "/tmp/hero-banner.webp"), outputBytes: 686_000)
+                ),
+                ConversionJob(
+                    sampleFileName: "screen-recording.mov",
+                    sourceFormat: .mov,
+                    targetFormat: .mp4,
+                    sourceBytes: 18_400_000,
+                    status: .pending
+                ),
+                ConversionJob(
+                    sampleFileName: "product-specs.md",
+                    sourceFormat: .md,
+                    targetFormat: .pdf,
+                    sourceBytes: 42_000,
+                    status: .pending
+                )
+            ]
+        }
+        return engine
     }
 
     func refreshExternalTools() {
@@ -75,7 +112,7 @@ final class ConversionEngine: ObservableObject {
         }
 
         if addedCount == 0 && unsupportedCount > 0 {
-            showToast("Desteklenmeyen dosya biçimi atlandı.")
+            showToast(language.t("Desteklenmeyen dosya biçimi atlandı.", "Unsupported file format skipped."))
         }
     }
 
@@ -94,21 +131,21 @@ final class ConversionEngine: ObservableObject {
            let pngData = bitmap.representation(using: .png, properties: [:]) {
             let formatter = DateFormatter()
             formatter.dateFormat = "yyyy-MM-dd_HH-mm-ss"
-            let name = "Pano_\(formatter.string(from: Date())).png"
+            let name = "\(language.t("Pano", "Clipboard"))_\(formatter.string(from: Date())).png"
             let baseDir = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
                 ?? FileManager.default.temporaryDirectory
             let target = uniqueOutputURL(in: baseDir, baseName: (name as NSString).deletingPathExtension, ext: "png")
             do {
                 try pngData.write(to: target)
                 addURLs([target])
-                showToast("Panodaki görsel eklendi")
+                showToast(language.t("Panodaki görsel eklendi", "Image added from clipboard"))
             } catch {
-                showToast("Pano görseli kaydedilemedi")
+                showToast(language.t("Pano görseli kaydedilemedi", "Could not save clipboard image"))
             }
             return
         }
 
-        showToast("Panoda dosya veya görsel bulunamadı")
+        showToast(language.t("Panoda dosya veya görsel bulunamadı", "No file or image found in clipboard"))
     }
 
     // MARK: - Batch Target Helpers
@@ -423,7 +460,7 @@ final class ConversionEngine: ObservableObject {
                 }
                 objectWillChange.send()
             } catch {
-                showToast("Otomatik başlatma ayarı güncellenemedi")
+                showToast(language.t("Otomatik başlatma ayarı güncellenemedi", "Could not update launch at login"))
             }
         }
     }
@@ -443,6 +480,10 @@ final class ConversionEngine: ObservableObject {
         if let customPath = defaults.string(forKey: "morpho.customDir") {
             customOutputDirectory = URL(fileURLWithPath: customPath)
         }
+        if let langRaw = defaults.string(forKey: "morpho.language"),
+           let lang = AppLanguage(rawValue: langRaw) {
+            language = lang
+        }
     }
 
     func savePersistedPreferences() {
@@ -451,5 +492,6 @@ final class ConversionEngine: ObservableObject {
         defaults.set(options.stripMetadata, forKey: "morpho.stripMetadata")
         defaults.set(destinationMode.rawValue, forKey: "morpho.destMode")
         defaults.set(customOutputDirectory?.path, forKey: "morpho.customDir")
+        defaults.set(language.rawValue, forKey: "morpho.language")
     }
 }

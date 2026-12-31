@@ -1,48 +1,85 @@
-# Morpho — macOS Menü Çubuğu Dosya Dönüştürücü
+<div align="center">
+  <img src="assets/logo.png" width="112" alt="Morpho Logo" />
+  <h1>Morpho</h1>
+  <p><strong>Minimal, fast, and 100% offline macOS menu bar file converter.</strong></p>
 
-Virüslü, reklam dolu veya dosyalarınızı yabancı sunuculara yükleyen sitelere gitmeden; doğrudan **macOS sağ üst menü çubuğundan (Menu Bar)** tek hareketle çalışan, **%100 çevrimdışı, hızlı ve estetik** yerel macOS uygulaması.
+  <p>
+    <img src="https://img.shields.io/badge/macOS-13%2B-black?style=flat-square&logo=apple" alt="macOS 13+" />
+    <img src="https://img.shields.io/badge/SwiftUI-AppKit-F05138?style=flat-square&logo=swift&logoColor=white" alt="SwiftUI" />
+    <img src="https://img.shields.io/badge/Offline-100%25%20Local-16a34a?style=flat-square" alt="100% Offline" />
+    <img src="https://img.shields.io/badge/Language-EN%20%7C%20TR-2563eb?style=flat-square" alt="English & Turkish" />
+    <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-64748b?style=flat-square" alt="MIT License" /></a>
+  </p>
+</div>
 
-## Öne Çıkan Özellikler
+---
 
-- **Üst Menü Çubuğuna Doğrudan Sürükle-Bırak:** Pencereyi açmanıza bile gerek yok; Finder'dan herhangi bir dosyayı veya klasörü sağ üstteki Morpho ikonuna sürükleyin, otomatik algılanıp açılır.
-- **%100 Cihaz İçi ve Güvenli:** Hiçbir dosya internete yüklenmez. Apple'ın donanım hızlandırmalı yerel motorlarını (`ImageIO`, `CoreGraphics`, `PDFKit`, `AVFoundation`, `WebKit`, `afconvert`, `textutil`) kullanır.
-- **Panodan Anında Yapıştır (`⌘V`):** macOS ekran görüntüsü (`⌃⌘⇧4`) aldığınızda doğrudan Morpho'da `⌘V` yaparak JPG, WebP, PNG veya PDF'e çevirin.
-- **Dönüşen Dosyayı Sürükleyip Paylaş:** İşlem bittiğinde listedeki satırı doğrudan Mail, WhatsApp, Slack, Discord veya Masaüstü'ne sürükleyebilirsiniz.
-- **Gizlilik Koruması:** Dönüştürülen fotoğraflardan GPS konum ve kamera EXIF verilerini otomatik temizleyebilir.
+Morpho lives quietly in your macOS menu bar (`⇄`). Drop files or folders directly onto the menu bar icon, paste screenshots from your clipboard (`⌘V`), convert across 30+ formats using Apple's native hardware-accelerated frameworks, and reveal or drag completed files straight into any app — without ever uploading a byte to the cloud.
 
-## Desteklenen Dosya Biçimleri (30+ Biçim)
+## Screenshots
 
-| Kategori | Girdi / Çıktı Biçimleri |
+<table>
+  <tr>
+    <td align="center">
+      <img src="assets/screenshot-home.png" alt="Morpho Drop Zone" width="260" /><br />
+      <sub><strong>Minimal Drop Zone</strong></sub>
+    </td>
+    <td align="center">
+      <img src="assets/screenshot-queue.png" alt="Morpho Conversion Queue" width="260" /><br />
+      <sub><strong>Batch Queue & Finder Reveal</strong></sub>
+    </td>
+    <td align="center">
+      <img src="assets/screenshot-settings.png" alt="Morpho Settings" width="260" /><br />
+      <sub><strong>Settings (EN / TR)</strong></sub>
+    </td>
+  </tr>
+</table>
+
+## Highlights
+
+- **Menu Bar Drag & Drop:** Drop files or folders directly onto the top-right Morpho icon — no need to open the window first.
+- **100% On-Device & Private:** Powered by native macOS frameworks (`ImageIO`, `CoreGraphics`, `PDFKit`, `AVFoundation`, `WebKit`, `afconvert`, `textutil`). Optionally strip EXIF & GPS location metadata from converted photos.
+- **Instant Clipboard Paste (`⌘V`):** Take a screenshot (`⌃⌘⇧4`) and press `⌘V` inside Morpho to convert it to JPG, WebP, PNG, or PDF.
+- **Finder Reveal & Drag-Out:** Click the eye icon (`👁`) on any completed item to reveal its location in Finder, or drag the row directly into Mail, Slack, Discord, or Desktop.
+- **Bilingual UI (English & Türkçe):** Switch languages anytime from **Settings → Language / Dil**.
+
+## Supported Formats (30+)
+
+| Category | Input / Output Formats |
 | --- | --- |
-| **Görsel** | `PNG`, `JPG / JPEG`, `WebP`, `HEIC / HEIF` (iPhone fotoğrafları), `AVIF`, `SVG`, `ICO` (çoklu boyut `16/32/48/256px`), `GIF`, `TIFF`, `BMP` |
-| **PDF & Belge** | `Görseller → Tek veya Ayrı PDF`, `PDF → PNG/JPG/WebP/HEIC` (sayfa sayfa ayırma), `Markdown (.md) → PDF / HTML / DOCX / RTF`, `DOCX ↔ RTF ↔ ODT ↔ HTML ↔ TXT → PDF` |
-| **Video** | `MOV → MP4` (macOS ekran kayıtları), `MOV / MP4 → Animasyonlu GIF` (ek kurulumsuz yerel motor!), FFmpeg ile `WebM`, `MKV` |
-| **Ses** | Videodan ses çıkarma (`MOV/MP4 → M4A / WAV / FLAC / AIFF`), `MP3 / WAV / M4A / FLAC / AIFF` arası dönüşüm (FFmpeg varsa `MP3` çıktısı dahil) |
-| **Veri** | `JSON ↔ CSV ↔ YAML ↔ XML ↔ PLIST`, ayrıca `JSON / CSV → Markdown Tablo (.md)` ve `HTML Tablo (.html)` |
+| **Images** | `PNG`, `JPG / JPEG`, `WebP`, `HEIC / HEIF`, `AVIF`, `SVG`, `ICO` (multi-size `16/32/48/256px`), `GIF`, `TIFF`, `BMP` |
+| **PDF & Documents** | `Images → Single or Separate PDF`, `PDF → PNG / JPG / WebP / HEIC`, `Markdown (.md) → PDF / HTML / DOCX / RTF`, `DOCX ↔ RTF ↔ ODT ↔ HTML ↔ TXT → PDF` |
+| **Video** | `MOV → MP4`, `MOV / MP4 → Animated GIF` (built-in native engine), plus `WebM` & `MKV` with FFmpeg |
+| **Audio** | Extract audio (`MOV / MP4 → M4A / WAV / FLAC / AIFF`), convert `MP3 / WAV / M4A / FLAC / AIFF` (`MP3` encoding with FFmpeg) |
+| **Data** | `JSON ↔ CSV ↔ YAML ↔ XML ↔ PLIST`, plus `JSON / CSV → Markdown Table (.md)` & `HTML Table (.html)` |
 
-## Tek Tıkla Kurulum (macOS 13 Ventura ve üzeri)
+## Installation (macOS 13 Ventura+)
 
-### Yöntem 1: Çift Tıkla Kur (`Kurulum.command`)
-1. Klasördeki **`Kurulum.command`** dosyasına Finder'da çift tıklayın (veya Terminal'de `./Kurulum.command` çalıştırın).
-2. Betik otomatik olarak:
-   - Uygulama ikonunu (`AppIcon.icns`) üretir,
-   - Apple Silicon / Intel işlemcinize özel optimize `Morpho.app` paketini derler ve imzalar,
-   - `/Applications/Morpho.app` konumuna kopyalar ve sağ üst menü çubuğunda başlatır!
+### Option 1: One-Click Build & Install (`Kurulum.command`)
+Clone the repo and run `Kurulum.command` (or double-click it in Finder):
 
-> **İpucu:** Finder ilk çalıştırmada izin sorarsa `Kurulum.command` dosyasına **Sağ Tık → Aç** diyebilir veya Terminal'de `chmod +x Kurulum.command && ./Kurulum.command` komutunu çalıştırabilirsiniz.
+```bash
+git clone https://github.com/TunaZpxv/morpho.git
+cd morpho
+chmod +x Kurulum.command && ./Kurulum.command
+```
 
-### Yöntem 2: Hazır `.dmg` Üretimi (GitHub Actions)
-Bu klasörü bir GitHub deposuna gönderdiğinizde `.github/workflows/build-macos.yml` otomatik olarak hem Apple Silicon (`arm64`) hem Intel (`x86_64`) destekli **`Morpho-macOS-Universal.dmg`** kurulum kalıbını üretir.
+The script automatically:
+1. Generates `AppIcon.icns`,
+2. Compiles an optimized Release build for your Mac,
+3. Signs `Morpho.app`, copies it to `/Applications/Morpho.app`, and launches it in your menu bar.
 
-## İsteğe Bağlı Gelişmiş Kodekler (MP3 / WebM / MKV)
+### Option 2: Universal `.dmg` (GitHub Actions)
+Pushing to `main` or tagging `v*` triggers [`.github/workflows/build-macos.yml`](.github/workflows/build-macos.yml) to build a universal (`arm64` + `x86_64`) `Morpho-macOS-Universal.dmg`.
 
-Görsel, PDF, Belge, Veri, `MOV → MP4`, `Video → GIF` ve `M4A/WAV/FLAC` dönüşümleri hiçbir ek araç gerektirmeden her Mac'te kutudan çıktığı gibi çalışır. `MP3`, `WebM` ve `MKV` kodlamasını da açmak isterseniz:
+## Optional Codecs (`MP3` / `WebM` / `MKV`)
+
+Images, PDF, Documents, Data, `MOV → MP4`, `Video → GIF`, and `M4A/WAV/FLAC` work out of the box with zero dependencies. To enable `MP3`, `WebM`, and `MKV` encoding:
 
 ```bash
 brew install ffmpeg webp libavif
 ```
 
+## License
 
-## Lisans
-
-Bu proje [MIT Lisansı](LICENSE) ile lisanslanmıştır.
+Released under the [MIT License](LICENSE).

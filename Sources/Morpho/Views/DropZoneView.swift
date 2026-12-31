@@ -3,6 +3,7 @@ import UniformTypeIdentifiers
 
 struct DropZoneView: View {
     let isCompact: Bool
+    let language: AppLanguage
     let onPickFiles: () -> Void
     let onPaste: () -> Void
     let onDropURLs: ([URL]) -> Void
@@ -17,13 +18,17 @@ struct DropZoneView: View {
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundColor(isTargeted ? .accentColor : .secondary)
 
-                    Text(isTargeted ? "Bırakın, listeye eklensin" : "Yeni dosya veya klasör sürükleyin")
+                    Text(
+                        isTargeted
+                        ? language.t("Bırakın, listeye eklensin", "Drop to add to queue")
+                        : language.t("Yeni dosya veya klasör sürükleyin", "Drop new files or folders")
+                    )
                         .font(.system(size: 12, weight: .medium))
                         .foregroundColor(isTargeted ? .primary : .secondary)
 
                     Spacer()
 
-                    Button("Seç...") {
+                    Button(language.t("Seç...", "Choose...")) {
                         onPickFiles()
                     }
                     .buttonStyle(.bordered)
@@ -40,11 +45,18 @@ struct DropZoneView: View {
                     .scaleEffect(isTargeted ? 1.08 : 1.0)
 
                 VStack(spacing: 4) {
-                    Text(isTargeted ? "Dosyaları Buraya Bırakın" : "Dosya bırakın veya seçin")
+                    Text(
+                        isTargeted
+                        ? language.t("Dosyaları Buraya Bırakın", "Drop Files Here")
+                        : language.t("Dosya bırakın veya seçin", "Drop or select files")
+                    )
                         .font(.system(size: 13.5, weight: .semibold))
                         .foregroundColor(.primary)
 
-                    Text("Görsel, PDF, video, ses ve veri · ⌘V ile yapıştır")
+                    Text(language.t(
+                        "Görsel, PDF, video, ses ve veri · ⌘V ile yapıştır",
+                        "Images, PDF, video, audio & data · ⌘V to paste"
+                    ))
                         .font(.system(size: 11))
                         .foregroundColor(.secondary)
                         .multilineTextAlignment(.center)
@@ -52,14 +64,14 @@ struct DropZoneView: View {
 
                 HStack(spacing: 8) {
                     Button(action: onPickFiles) {
-                        Text("Dosya Seç")
+                        Text(language.t("Dosya Seç", "Choose Files"))
                             .font(.system(size: 12, weight: .medium))
                     }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.regular)
 
                     Button(action: onPaste) {
-                        Text("Yapıştır")
+                        Text(language.t("Yapıştır", "Paste"))
                             .font(.system(size: 12, weight: .medium))
                     }
                     .buttonStyle(.bordered)

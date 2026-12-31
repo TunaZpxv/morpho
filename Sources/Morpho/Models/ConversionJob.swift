@@ -11,6 +11,15 @@ enum ResizePreset: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    func localizedTitle(_ lang: AppLanguage) -> String {
+        switch self {
+        case .original: return lang.t("Orijinal", "Original")
+        case .half: return lang.t("%50 Boyut", "50% Size")
+        case .max1920: return lang.t("Maks 1920px", "Max 1920px")
+        case .max1080: return lang.t("Maks 1080px", "Max 1080px")
+        }
+    }
+
     func targetMaxDimension(width: Int, height: Int) -> Int {
         let currentMax = max(width, height)
         switch self {
@@ -32,6 +41,13 @@ enum BackgroundFill: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    func localizedTitle(_ lang: AppLanguage) -> String {
+        switch self {
+        case .white: return lang.t("Beyaz", "White")
+        case .black: return lang.t("Siyah", "Black")
+        }
+    }
+
     var cgColor: CGColor {
         switch self {
         case .white:
@@ -49,6 +65,15 @@ enum OutputDestinationMode: String, CaseIterable, Identifiable {
     case custom = "Özel Klasör..."
 
     var id: String { rawValue }
+
+    func localizedTitle(_ lang: AppLanguage) -> String {
+        switch self {
+        case .sameFolder: return lang.t("Kaynakla Aynı Klasör", "Same Folder as Source")
+        case .downloads: return lang.t("İndirilenler", "Downloads")
+        case .desktop: return lang.t("Masaüstü", "Desktop")
+        case .custom: return lang.t("Özel Klasör...", "Custom Folder...")
+        }
+    }
 }
 
 struct ConversionOptions: Equatable {
@@ -99,6 +124,20 @@ final class ConversionJob: Identifiable, ObservableObject {
         loadThumbnailAsync()
     }
 
+    init(
+        sampleFileName: String,
+        sourceFormat: FileFormat,
+        targetFormat: FileFormat,
+        sourceBytes: Int64,
+        status: JobStatus
+    ) {
+        self.sourceURL = URL(fileURLWithPath: "/tmp/\(sampleFileName)")
+        self.sourceFormat = sourceFormat
+        self.targetFormat = targetFormat
+        self.sourceBytes = sourceBytes
+        self.status = status
+    }
+
     var fileName: String {
         sourceURL.lastPathComponent
     }
@@ -107,7 +146,7 @@ final class ConversionJob: Identifiable, ObservableObject {
         ByteCountFormatter.string(fromByteCount: sourceBytes, countStyle: .file)
     }
 
-    var sizeDeltaBadge: (text: String, isReduction: Bool)? {
+    func sizeDeltaBadge(language: AppLanguage) -> (text: String, isReduction: Bool)? {
         guard case let .completed(_, outputBytes) = status,
               sourceBytes > 0,
               outputBytes > 0 else {
@@ -116,9 +155,9 @@ final class ConversionJob: Identifiable, ObservableObject {
         let ratio = (Double(outputBytes) - Double(sourceBytes)) / Double(sourceBytes)
         let percent = Int((ratio * 100.0).rounded())
         if percent < 0 {
-            return ("%\(abs(percent)) daha küçük", true)
+            return (language.t("%\(abs(percent)) daha küçük", "\(abs(percent))% smaller"), true)
         } else if percent == 0 {
-            return ("Aynı boyut", true)
+            return (language.t("Aynı boyut", "Same size"), true)
         } else {
             return ("+%\(percent)", false)
         }

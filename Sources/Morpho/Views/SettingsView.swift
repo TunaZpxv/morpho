@@ -7,6 +7,8 @@ struct SettingsView: View {
 
     @State private var copiedBrewCommand = false
 
+    private var lang: AppLanguage { engine.language }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             // Header
@@ -15,7 +17,7 @@ struct SettingsView: View {
                     HStack(spacing: 4) {
                         Image(systemName: "chevron.left")
                             .font(.system(size: 12, weight: .bold))
-                        Text("Geri")
+                        Text(lang.t("Geri", "Back"))
                             .font(.system(size: 12.5, weight: .semibold))
                     }
                 }
@@ -24,7 +26,7 @@ struct SettingsView: View {
 
                 Spacer()
 
-                Text("Ayarlar")
+                Text(lang.t("Ayarlar", "Settings"))
                     .font(.system(size: 13.5, weight: .semibold))
 
                 Spacer()
@@ -38,11 +40,25 @@ struct SettingsView: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
+                    // Language Card
+                    settingsCard(title: lang.t("Dil / Language", "Language / Dil"), icon: "globe") {
+                        Picker(lang.t("Dil", "Language"), selection: $engine.language) {
+                            ForEach(AppLanguage.allCases) { item in
+                                Text(item.displayName).tag(item)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .onChange(of: engine.language) { _ in
+                            engine.savePersistedPreferences()
+                        }
+                    }
+
                     // Output Folder Card
-                    settingsCard(title: "Çıktı Konumu", icon: "folder.badge.gearshape") {
-                        Picker("Kaydetme Yeri", selection: $engine.destinationMode) {
+                    settingsCard(title: lang.t("Çıktı Konumu", "Output Location"), icon: "folder.badge.gearshape") {
+                        Picker(lang.t("Kaydetme Yeri", "Save to"), selection: $engine.destinationMode) {
                             ForEach(OutputDestinationMode.allCases) { mode in
-                                Text(mode.rawValue).tag(mode)
+                                Text(mode.localizedTitle(lang)).tag(mode)
                             }
                         }
                         .pickerStyle(.menu)
@@ -57,13 +73,13 @@ struct SettingsView: View {
 
                         if engine.destinationMode == .custom {
                             HStack {
-                                Text(engine.customOutputDirectory?.path ?? "Klasör seçilmedi")
+                                Text(engine.customOutputDirectory?.path ?? lang.t("Klasör seçilmedi", "No folder selected"))
                                     .font(.system(size: 11))
                                     .foregroundColor(.secondary)
                                     .lineLimit(1)
                                     .truncationMode(.middle)
                                 Spacer()
-                                Button("Seç...") {
+                                Button(lang.t("Seç...", "Choose...")) {
                                     AppDelegate.shared?.presentCustomOutputFolderPicker()
                                 }
                                 .buttonStyle(.bordered)
@@ -73,12 +89,15 @@ struct SettingsView: View {
                     }
 
                     // Privacy & Defaults Card
-                    settingsCard(title: "Gizlilik ve Görsel Varsayılanları", icon: "lock.shield") {
+                    settingsCard(title: lang.t("Gizlilik ve Görsel Varsayılanları", "Privacy & Image Defaults"), icon: "lock.shield") {
                         Toggle(isOn: $engine.options.stripMetadata) {
                             VStack(alignment: .leading, spacing: 1) {
-                                Text("EXIF ve GPS Konum Verilerini Temizle")
+                                Text(lang.t("EXIF ve GPS Konum Verilerini Temizle", "Strip EXIF & GPS Metadata"))
                                     .font(.system(size: 12, weight: .medium))
-                                Text("Dönüştürülen fotoğraflardan kamera ve konum bilgilerini siler")
+                                Text(lang.t(
+                                    "Dönüştürülen fotoğraflardan kamera ve konum bilgilerini siler",
+                                    "Removes camera and location details from converted photos"
+                                ))
                                     .font(.system(size: 10.5))
                                     .foregroundColor(.secondary)
                             }
@@ -90,10 +109,10 @@ struct SettingsView: View {
                         }
 
                         HStack {
-                            Text("Varsayılan Kalite")
+                            Text(lang.t("Varsayılan Kalite", "Default Quality"))
                                 .font(.system(size: 12))
                             Spacer()
-                            Text("%\(Int((engine.options.quality * 100).rounded()))")
+                            Text(lang.t("%\(Int((engine.options.quality * 100).rounded()))", "\(Int((engine.options.quality * 100).rounded()))%"))
                                 .font(.system(size: 11.5, weight: .semibold).monospacedDigit())
                                 .foregroundColor(.accentColor)
                         }
@@ -104,9 +123,9 @@ struct SettingsView: View {
                     }
 
                     // System & Codec Status Card
-                    settingsCard(title: "Sistem ve Kodek Desteği", icon: "cpu") {
+                    settingsCard(title: lang.t("Sistem ve Kodek Desteği", "System & Codec Support"), icon: "cpu") {
                         Toggle(
-                            "Mac Açıldığında Otomatik Başlat",
+                            lang.t("Mac Açıldığında Otomatik Başlat", "Launch at Login"),
                             isOn: Binding(
                                 get: { engine.launchAtLoginEnabled },
                                 set: { engine.launchAtLoginEnabled = $0 }
@@ -123,12 +142,19 @@ struct SettingsView: View {
                                 .fill(engine.ffmpegAvailable ? Color.green : Color.orange)
                                 .frame(width: 8, height: 8)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(engine.ffmpegAvailable ? "FFmpeg Algılandı (Tüm Video/MP3 Kodekleri Aktif)" : "Yerel macOS Motoru Aktif")
+                                Text(
+                                    engine.ffmpegAvailable
+                                    ? lang.t("FFmpeg Algılandı (Tüm Video/MP3 Kodekleri Aktif)", "FFmpeg Detected (All Video/MP3 Codecs Active)")
+                                    : lang.t("Yerel macOS Motoru Aktif", "Native macOS Engine Active")
+                                )
                                     .font(.system(size: 11.5, weight: .semibold))
                                 Text(
                                     engine.ffmpegAvailable
-                                    ? "MP3, WebM, MKV dahil tüm gelişmiş kodekler hazır."
-                                    : "PNG, JPG, HEIC, WebP, SVG, ICO, PDF, MOV→MP4/GIF, WAV, M4A, FLAC, JSON/CSV/YAML ek kurulumsuz çalışır. MP3/WebM/MKV için FFmpeg kurabilirsiniz."
+                                    ? lang.t("MP3, WebM, MKV dahil tüm gelişmiş kodekler hazır.", "All advanced codecs including MP3, WebM, and MKV are ready.")
+                                    : lang.t(
+                                        "PNG, JPG, HEIC, WebP, SVG, ICO, PDF, MOV→MP4/GIF, WAV, M4A, FLAC, JSON/CSV/YAML ek kurulumsuz çalışır. MP3/WebM/MKV için FFmpeg kurabilirsiniz.",
+                                        "PNG, JPG, HEIC, WebP, SVG, ICO, PDF, MOV→MP4/GIF, WAV, M4A, FLAC, JSON/CSV/YAML work out of the box. Install FFmpeg for MP3/WebM/MKV."
+                                    )
                                 )
                                 .font(.system(size: 10.5))
                                 .foregroundColor(.secondary)
@@ -143,7 +169,9 @@ struct SettingsView: View {
                                     copiedBrewCommand = true
                                 } label: {
                                     Label(
-                                        copiedBrewCommand ? "Komut Kopyalandı!" : "Homebrew Komutunu Kopyala",
+                                        copiedBrewCommand
+                                            ? lang.t("Komut Kopyalandı!", "Command Copied!")
+                                            : lang.t("Homebrew Komutunu Kopyala", "Copy Homebrew Command"),
                                         systemImage: copiedBrewCommand ? "checkmark" : "terminal"
                                     )
                                     .font(.system(size: 11, weight: .medium))
@@ -151,7 +179,7 @@ struct SettingsView: View {
                                 .buttonStyle(.bordered)
                                 .controlSize(.small)
 
-                                Button("Yeniden Tara") {
+                                Button(lang.t("Yeniden Tara", "Rescan")) {
                                     engine.refreshExternalTools()
                                 }
                                 .buttonStyle(.borderless)
@@ -162,14 +190,14 @@ struct SettingsView: View {
 
                     // Quit Button
                     HStack {
-                        Text("Morpho v1.0 · %100 Çevrimdışı & Güvenli")
+                        Text(lang.t("Morpho v1.0 · %100 Çevrimdışı & Güvenli", "Morpho v1.0 · 100% Offline & Private"))
                             .font(.system(size: 10.5))
                             .foregroundColor(.secondary)
                         Spacer()
                         Button(role: .destructive) {
                             NSApp.terminate(nil)
                         } label: {
-                            Label("Uygulamadan Çık", systemImage: "power")
+                            Label(lang.t("Uygulamadan Çık", "Quit Morpho"), systemImage: "power")
                                 .font(.system(size: 11.5, weight: .medium))
                                 .foregroundColor(.red)
                         }

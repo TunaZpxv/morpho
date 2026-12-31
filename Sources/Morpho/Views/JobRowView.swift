@@ -4,6 +4,7 @@ import AppKit
 struct JobRowView: View {
     @ObservedObject var job: ConversionJob
     let ffmpegAvailable: Bool
+    let language: AppLanguage
     let onConvertSingle: () -> Void
     let onReveal: (URL) -> Void
     let onRemove: () -> Void
@@ -62,7 +63,7 @@ struct JobRowView: View {
                                 .foregroundColor(.primary)
                         }
 
-                        if let delta = job.sizeDeltaBadge {
+                        if let delta = job.sizeDeltaBadge(language: language) {
                             Text(delta.text)
                                 .font(.system(size: 9.5, weight: .semibold))
                                 .padding(.horizontal, 5)
@@ -95,7 +96,7 @@ struct JobRowView: View {
                         .foregroundColor(.red)
                         .lineLimit(2)
                     Spacer()
-                    Button("Tekrar") {
+                    Button(language.t("Tekrar", "Retry")) {
                         onConvertSingle()
                     }
                     .buttonStyle(.borderless)
@@ -175,7 +176,7 @@ struct JobRowView: View {
                         .foregroundColor(.secondary.opacity(0.75))
                 }
                 .buttonStyle(.plain)
-                .help("Listeden kaldır")
+                .help(language.t("Listeden kaldır", "Remove from list"))
             }
 
         case .converting:
@@ -196,7 +197,7 @@ struct JobRowView: View {
                         .clipShape(Circle())
                 }
                 .buttonStyle(.plain)
-                .help("Finder'da göster")
+                .help(language.t("Finder'da göster", "Reveal in Finder"))
 
                 Button(action: onRemove) {
                     Image(systemName: "xmark")
@@ -205,7 +206,7 @@ struct JobRowView: View {
                         .frame(width: 22, height: 22)
                 }
                 .buttonStyle(.plain)
-                .help("Listeden kaldır")
+                .help(language.t("Listeden kaldır", "Remove from list"))
             }
         }
     }
